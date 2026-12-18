@@ -457,6 +457,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const brDT = t => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+function undoToast(m, fn) { const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `${esc(m)} <button style="color:#7FE0C9;font-weight:700;margin-left:10px;text-decoration:underline">Desfazer</button>`; t.querySelector('button').onclick = () => { fn(); t.remove(); toast('Laudo restaurado'); }; document.body.append(t); setTimeout(() => t.remove(), 7000); }
 function toast(m, ms = 2400) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), ms); }
 async function copy(txt) { try { await navigator.clipboard.writeText(txt); toast('Copiado'); } catch (e) { const ta = document.createElement('textarea'); ta.value = txt; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copiado'); } }
 const I = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
@@ -644,8 +645,8 @@ function addToLaudo() {
 function vLaudos() {
   const L = DB.projects.slice().sort((a, b) => (b.upd || 0) - (a.upd || 0));
   return `<div class="ph"><div><h1>Laudos</h1><p>Empresa → GES → agentes, no formato do seu esboço. Exporta para Word.</p></div><span class="sp"></span><button class="btn pri" data-act="newlaudo">${IC.plus}Novo laudo</button></div>
-  ${L.length ? `<div class="card"><table class="t"><thead><tr><th>Empresa</th><th>Unidade / CNPJ</th><th>GES</th><th>Pareceres</th><th>Situação</th><th>Atualizado</th></tr></thead><tbody>${L.map(p => { const n = p.ges.reduce((s, g) => s + g.items.length, 0), pend = p.ges.reduce((s, g) => s + g.items.filter(i => i.pend).length, 0) + p.ges.filter(g => !g.items.length).length, nv = p.ges.reduce((s, g) => s + g.items.filter(i => i.modelId && DB.models[i.modelId] && mstatus(DB.models[i.modelId]) !== 'valid').length, 0);
-    return `<tr class="click" data-act="openlaudo" data-id="${p.id}"><td><b>${esc(p.empresa)}</b></td><td>${esc(p.unidade || '')}</td><td>${p.ges.length}</td><td>${n}</td><td>${pend ? `<span class="badge warn">${pend} pendência(s)</span>` : '<span class="badge ok">completo</span>'} ${nv ? `<span class="badge bad">${nv} modelo(s) não validado(s)</span>` : ''}</td><td class="small muted">${p.upd ? brDT(p.upd) : ''}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty">Nenhum laudo ainda. Crie o primeiro para organizar os pareceres por GES.</div>`}`;
+  ${L.length ? `<div class="card"><table class="t"><thead><tr><th>Empresa</th><th>Unidade / CNPJ</th><th>GES</th><th>Pareceres</th><th>Situação</th><th>Atualizado</th><th></th></tr></thead><tbody>${L.map(p => { const n = p.ges.reduce((s, g) => s + g.items.length, 0), pend = p.ges.reduce((s, g) => s + g.items.filter(i => i.pend).length, 0), vazios = p.ges.filter(g => !g.items.length).length, nv = p.ges.reduce((s, g) => s + g.items.filter(i => i.modelId && DB.models[i.modelId] && mstatus(DB.models[i.modelId]) !== 'valid').length, 0);
+    return `<tr class="click" data-act="openlaudo" data-id="${p.id}"><td><b>${esc(p.empresa)}</b></td><td>${esc(p.unidade || '')}</td><td>${p.ges.length}</td><td>${n}</td><td>${pend ? `<span class="badge warn">${pend} agente(s) pendente(s)</span> ` : ''}${vazios ? `<span class="badge warn">${vazios} GES sem agente</span> ` : ''}${!pend && !vazios ? (p.ges.length ? '<span class="badge ok">completo</span>' : '<span class="badge">sem GES</span>') : ''} ${nv ? `<span class="badge bad">${nv} modelo(s) não validado(s)</span>` : ''}</td><td class="small muted">${p.upd ? brDT(p.upd) : ''}</td><td style="text-align:right;white-space:nowrap"><button class="btn sm danger" data-act="dellaudo" data-id="${p.id}" title="Excluir laudo">${IC.x}Excluir</button></td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty">Nenhum laudo ainda. Crie o primeiro para organizar os pareceres por GES.</div>`}`;
 }
 function editLaudoMeta(p) {
   const isNew = !p; p = p || { id: uid('lp'), empresa: '', unidade: '', tipo: 'LI e LTCAT', ges: [], upd: Date.now() };
@@ -660,7 +661,7 @@ function vLaudo() {
   const p = DB.projects.find(x => x.id === R.a); if (!p) return '<div class="empty">Laudo não encontrado. <a href="#/laudos">Voltar</a></div>';
   const showLI = p.tipo !== 'Só LTCAT', showLT = p.tipo !== 'Só LI';
   return `<div class="ph"><div><a href="#/laudos" class="small">${IC.back} Laudos</a><h1 style="margin-top:6px">${esc(p.empresa)}</h1><p>${esc(p.unidade || '')} · ${esc(p.tipo)}</p></div><span class="sp"></span>
-    <button class="btn" data-act="laudometa" data-id="${p.id}">${IC.edit}Dados</button><button class="btn" data-act="cplaudo" data-id="${p.id}">${IC.copy}Copiar tudo</button><button class="btn pri" data-act="wordlaudo" data-id="${p.id}">${IC.dl}Baixar Word</button></div>
+    <button class="btn danger" data-act="dellaudo" data-id="${p.id}" data-back="1">${IC.x}Excluir laudo</button><button class="btn" data-act="laudometa" data-id="${p.id}">${IC.edit}Dados</button><button class="btn" data-act="cplaudo" data-id="${p.id}">${IC.copy}Copiar tudo</button><button class="btn pri" data-act="wordlaudo" data-id="${p.id}">${IC.dl}Baixar Word</button></div>
   ${p.ges.map((g, gi) => `<div class="card ges"><div class="hd"><b>GES ${esc(g.codigo)} – ${esc(g.nome)}</b><span class="badge">${g.items.length} item(ns)</span><span class="sp"></span>
       <button class="btn sm" data-act="gesup" data-p="${p.id}" data-g="${g.id}" ${gi ? '' : 'disabled'}>${IC.up}</button><button class="btn sm" data-act="gesedit" data-p="${p.id}" data-g="${g.id}">${IC.edit}</button>
       <button class="btn sm" data-act="gesquick" data-p="${p.id}" data-g="${g.id}" data-m="ausencia">Ausência</button><button class="btn sm" data-act="gesquick" data-p="${p.id}" data-g="${g.id}" data-m="ges_sem">Sem colaboradores</button>
@@ -816,6 +817,8 @@ function onClick(e) {
     case 'newlaudo': return editLaudoMeta();
     case 'openlaudo': location.hash = '#/laudo/' + D.id; return;
     case 'laudometa': return editLaudoMeta(DB.projects.find(x => x.id === D.id));
+    case 'dellaudo': { const p = DB.projects.find(x => x.id === D.id); if (!p) return; if (!el.dataset.a) { el.dataset.a = 1; el.innerHTML = 'Confirmar exclusão'; setTimeout(() => { if (el.isConnected) { delete el.dataset.a; el.innerHTML = IC.x + (D.back ? 'Excluir laudo' : 'Excluir'); } }, 4000); return; }
+      DB.projects = DB.projects.filter(x => x !== p); save(); if (D.back) location.hash = '#/laudos'; else route(); undoToast(`Laudo “${p.empresa}” excluído`, () => { DB.projects.push(p); save(); route(); }); return; }
     case 'cplaudo': return copy(laudoText(DB.projects.find(x => x.id === D.id)));
     case 'wordlaudo': return laudoWord(DB.projects.find(x => x.id === D.id));
     case 'gesnew': return gesDialog(P);
