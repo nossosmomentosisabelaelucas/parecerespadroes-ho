@@ -721,7 +721,7 @@ function addToLaudo() {
   const item = { id: uid('it'), modelId: m.id, nome: m.nome, lines: r.lines, li: r.li, lt: r.lt, liKey: r.liKey, ltKey: r.ltKey, cls: r.cls, input: clone(G.input), status: mstatus(m), at: Date.now() };
   const put = (p, g) => {
     if (g.avulso) { item.li = avulsoTxt(item.li); item.lt = avulsoTxt(item.lt); }
-    if (G.ctx && G.ctx.item) { const i = g.items.findIndex(x => x.id === G.ctx.item); if (i >= 0) { const o = g.items[i]; item.id = G.ctx.item; ['local', 'cargo', 'obs', 'risco', 'semRisco'].forEach(k => { if (o[k]) item[k] = o[k]; }); if (o.data && !(G.input.date || (G.input.rows || []).some(r => r.date))) item.data = o.data; g.items[i] = item; } else g.items.push(item); } else g.items.push(item);
+    if (G.ctx && G.ctx.item) { const i = g.items.findIndex(x => x.id === G.ctx.item); if (i >= 0) { const o = g.items[i]; item.id = G.ctx.item; ['local', 'cargo', 'obs', 'risco', 'semRisco', 'labAviso'].forEach(k => { if (o[k]) item[k] = o[k]; }); if (o.data && !(G.input.date || (G.input.rows || []).some(r => r.date))) item.data = o.data; g.items[i] = item; } else g.items.push(item); } else g.items.push(item);
     p.upd = Date.now(); save(); toast(isRel(p) ? 'Salvo no relatório' : 'Salvo no laudo'); location.hash = (isRel(p) ? '#/rel/' : '#/laudo/') + p.id; G.ctx = null; };
   const c = G.ctx && ctxInfo(); if (c) return put(c.p, c.g);
   if (!DB.projects.length) { toast('Crie um laudo primeiro'); location.hash = '#/laudos'; return; }
@@ -740,7 +740,7 @@ function vLaudos() {
   return `<div class="ph"><div><h1>Laudos</h1><p>Empresa → GES → agentes, no formato do seu esboço. Exporta para Word.</p></div><span class="sp"></span><button class="btn pri" data-act="newlaudo">${IC.plus}Novo laudo</button></div>
   ${laudoTabs('l')}
   ${L.length ? `<div class="card"><table class="t"><thead><tr><th>Empresa</th><th>Unidade / CNPJ</th><th>GES</th><th>Pareceres</th><th>Situação</th><th>Atualizado</th><th></th></tr></thead><tbody>${L.map(p => { const n = p.ges.reduce((s, g) => s + g.items.length, 0), pend = p.ges.reduce((s, g) => s + g.items.filter(i => i.pend && !i.risco).length, 0), rk = p.ges.reduce((s, g) => s + g.items.filter(isRiskOpen).length, 0), vazios = p.ges.filter(g => !g.items.length).length, nv = p.ges.reduce((s, g) => s + g.items.filter(i => i.modelId && DB.models[i.modelId] && mstatus(DB.models[i.modelId]) !== 'valid').length, 0);
-    return `<tr class="click" data-act="openlaudo" data-id="${p.id}"><td><b>${esc(p.empresa)}</b></td><td>${esc(p.unidade || '')}</td><td>${p.ges.length}</td><td>${n}</td><td>${pend ? `<span class="badge warn">${pend} agente(s) pendente(s)</span> ` : ''}${vazios ? `<span class="badge warn">${vazios} GES sem agente</span> ` : ''}${rk ? `<span class="badge info">${rk} risco(s): falta dizer se houve avaliação</span> ` : ''}${(() => { const sr = p.ges.reduce((s, g) => s + g.items.filter(i => i.semRisco).length, 0); return sr ? `<span class="badge warn">${sr} avaliação(ões) sem risco no GES</span> ` : ''; })()}${!pend && !vazios && !rk ? (p.ges.length ? '<span class="badge ok">completo</span>' : '<span class="badge">sem GES</span>') : ''} ${nv ? `<span class="badge bad">${nv} modelo(s) não validado(s)</span>` : ''}</td><td class="small muted">${p.upd ? brDT(p.upd) : ''}</td><td style="text-align:right;white-space:nowrap"><button class="btn sm danger" data-act="dellaudo" data-id="${p.id}" title="Excluir laudo">${IC.x}Excluir</button></td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty">Nenhum laudo ainda. Crie o primeiro para organizar os pareceres por GES.</div>`}`;
+    return `<tr class="click" data-act="openlaudo" data-id="${p.id}"><td><b>${esc(p.empresa)}</b></td><td>${esc(p.unidade || '')}</td><td>${p.ges.length}</td><td>${n}</td><td>${pend ? `<span class="badge warn">${pend} agente(s) pendente(s)</span> ` : ''}${vazios ? `<span class="badge warn">${vazios} GES sem agente</span> ` : ''}${rk ? `<span class="badge info">${rk} risco(s): falta dizer se houve avaliação</span> ` : ''}${(() => { const sr = p.ges.reduce((s, g) => s + g.items.filter(i => i.semRisco).length, 0); return sr ? `<span class="badge warn">${sr} avaliação(ões) sem risco no GES</span> ` : ''; })()}${(() => { const la = p.ges.reduce((s, g) => s + g.items.filter(i => i.labAviso && i.labAviso.length).length, 0); return la ? `<span class="badge warn">${la} com limite divergente do laboratório</span> ` : ''; })()}${!pend && !vazios && !rk ? (p.ges.length ? '<span class="badge ok">completo</span>' : '<span class="badge">sem GES</span>') : ''} ${nv ? `<span class="badge bad">${nv} modelo(s) não validado(s)</span>` : ''}</td><td class="small muted">${p.upd ? brDT(p.upd) : ''}</td><td style="text-align:right;white-space:nowrap"><button class="btn sm danger" data-act="dellaudo" data-id="${p.id}" title="Excluir laudo">${IC.x}Excluir</button></td></tr>`; }).join('')}</tbody></table></div>` : `<div class="empty">Nenhum laudo ainda. Crie o primeiro para organizar os pareceres por GES.</div>`}`;
 }
 function editLaudoMeta(p) {
   const isNew = !p; p = p || { id: uid('lp'), empresa: '', unidade: '', tipo: 'LI e LTCAT', ges: [], upd: Date.now() };
@@ -756,6 +756,7 @@ function vLaudo() {
   const showLI = p.tipo !== 'Só LTCAT', showLT = p.tipo !== 'Só LI';
   return `<div class="ph"><div><a href="#/laudos" class="small">${IC.back} Laudos</a><h1 style="margin-top:6px">${esc(p.empresa)}</h1><p>${esc(p.unidade || '')} · ${esc(p.tipo)}</p></div><span class="sp"></span>
     <button class="btn danger" data-act="dellaudo" data-id="${p.id}" data-back="1">${IC.x}Excluir laudo</button><button class="btn" data-act="laudometa" data-id="${p.id}">${IC.edit}Dados</button><button class="btn" data-act="readpdf" data-id="${p.id}">${IC.ul}Ler relatórios (PDF)</button><button class="btn" data-act="cplaudo" data-id="${p.id}">${IC.copy}Copiar tudo</button><button class="btn pri" data-act="wordlaudo" data-id="${p.id}">${IC.dl}Baixar Word</button></div>
+  ${(() => { const la = p.ges.flatMap(g => g.items.filter(i => i.labAviso && i.labAviso.length).map(i => `GES ${esc(g.codigo)} – ${esc(i.nome)}`)); return la.length ? `<div class="wn" style="margin-bottom:12px">${IC.alert}<span><b>${la.length} avaliação(ões) com limite do laboratório diferente do site:</b> ${la.join('; ')}. Confira em cada item.</span></div>` : ''; })()}
   ${(() => { const sr = p.ges.flatMap(g => g.items.filter(i => i.semRisco).map(i => `GES ${esc(g.codigo)} – ${esc(i.nome)}`)); return sr.length ? `<div class="wn" style="margin-bottom:12px">${IC.alert}<span><b>${sr.length} avaliação(ões) sem o risco cadastrado no GES:</b> ${sr.join('; ')}.</span></div>` : ''; })()}
   ${p.ges.map((g, gi) => `<div class="card ges"><div class="hd"><b>GES ${esc(g.codigo)} – ${esc(g.nome)}</b><span class="badge">${g.items.length} item(ns)</span><span class="sp"></span>
       <button class="btn sm" data-act="gesup" data-p="${p.id}" data-g="${g.id}" ${gi ? '' : 'disabled'}>${IC.up}</button><button class="btn sm" data-act="gesedit" data-p="${p.id}" data-g="${g.id}">${IC.edit}</button>
@@ -1311,15 +1312,20 @@ function riskAsk(p, g, it) {
   return `<div class="riskask"><span>Este risco consta no GES. <b>Houve avaliação?</b></span><span class="sp"></span><button class="btn sm pri" data-act="risksim" ${A}>${IC.check}Sim, informar resultados</button><button class="btn sm" data-act="risknao" ${A}>Não, fora do escopo contratado</button></div>`;
 }
 function riskNote(p, g, it) {
+  const lab = it.labAviso && it.labAviso.length ? `<div class="riskask" style="border-color:#f0b37e;background:#fff7ed;display:block">⚠ <b>Limites do laboratório × site:</b><ul style="margin:4px 0 0 18px">${it.labAviso.map(x => `<li>${esc(x)}</li>`).join('')}</ul><div style="margin-top:6px"><button class="btn sm" data-act="labok" data-p="${p.id}" data-g="${g.id}" data-i="${it.id}">Conferido</button></div></div>` : '';
+  return lab + riskNote0(p, g, it);
+}
+function riskNote0(p, g, it) {
   if (it.semRisco) return `<div class="riskask" style="border-color:#f0b37e;background:#fff7ed"><span>⚠ Avaliação lida do relatório, mas <b>o risco não está cadastrado neste GES</b>. Confira o PGR ou se o GES está certo.</span><span class="sp"></span><button class="btn sm" data-act="riskok" data-p="${p.id}" data-g="${g.id}" data-i="${it.id}">Cadastrar o risco no GES</button></div>`;
   if (it.aval !== 'nao') return '';
   return `<div class="row" style="margin-top:8px"><span class="badge warn">sem avaliação · fora do escopo contratado</span><span class="sp"></span><button class="btn sm" data-act="risksim" data-p="${p.id}" data-g="${g.id}" data-i="${it.id}">Teve avaliação? Informar resultados</button></div>`;
 }
 function riskClick(A, D) {
-  if (A !== 'risksim' && A !== 'risknao' && A !== 'riskadd' && A !== 'riskok') return false;
+  if (!['risksim', 'risknao', 'riskadd', 'riskok', 'labok'].includes(A)) return false;
   const P = DB.projects.find(x => x.id === D.p), Gs = P && P.ges.find(x => x.id === D.g), It = Gs && D.i && Gs.items.find(x => x.id === D.i);
   if (A === 'riskadd') { riskDialog(P, Gs); return true; }
   if (!It) return true;
+  if (A === 'labok') { delete It.labAviso; P.upd = Date.now(); save(); route(); return true; }
   if (A === 'riskok') { It.risco = true; delete It.semRisco; P.upd = Date.now(); save(); route(); toast('Risco cadastrado no GES'); return true; }
   if (A === 'risksim') { G.ctx = { p: P.id, g: Gs.id, item: It.id }; G.id = It.modelId; G.input = blankInput(DB.models[It.modelId]); location.hash = '#/gerar/' + It.modelId; route(); return true; }
   const f = DB.models.fora_escopo, m = DB.models[It.modelId] || { nome: It.nome }, v = riskVars(m);
@@ -1334,6 +1340,7 @@ function riskClick(A, D) {
    vibração de corpo inteiro e de mãos e braços.
    ===================================================================== */
 const RD = {};
+const rdNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /* linhas de texto a partir do conteúdo do pdf.js (agrupa por altura) */
 RD.lines = tc => {
   const its = tc.items.filter(i => i.str && i.str.trim()).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0 }));
@@ -1343,7 +1350,7 @@ RD.lines = tc => {
   rows.sort((a, b) => b.y - a.y);
   return rows.map(r => { r.it.sort((a, b) => a.x - b.x); let s = '', end = null; for (const t of r.it) { if (end != null && t.x - end > 1.5) s += ' '; s += t.s; end = t.x + t.w; } return s.replace(/\s+/g, ' ').trim(); });
 };
-RD.kind = txt => /Relat[óo]rio de dosimetria de ru[íi]do/i.test(txt) ? 'ruido' : /Relat[óo]rio de Medi[çc][ãa]o da Vibra[çc][ãa]o/i.test(txt) ? 'vib' : /Avalia[çc][ãa]o de Calor por IBUTG/i.test(txt) ? 'calor' : null;
+RD.kind = txt => /Relat[óo]rio de An[áa]lise\s*-\s*N/i.test(txt) ? 'lab' : /Relat[óo]rio de dosimetria de ru[íi]do/i.test(txt) ? 'ruido' : /Relat[óo]rio de Medi[çc][ãa]o da Vibra[çc][ãa]o/i.test(txt) ? 'vib' : /Avalia[çc][ãa]o de Calor por IBUTG/i.test(txt) ? 'calor' : null;
 RD.garbled = txt => { const t = txt.replace(/\s/g, ''); if (t.length < 200) return false; const ok = (t.match(/[A-Za-zÀ-ú0-9.,:;()%/-]/g) || []).length; const words = (txt.match(/\b(de|da|do|para|com|que|amostra|resultado|limite|laborat)\b/gi) || []).length; return ok / t.length < 0.8 || words < 3; };
 const dISO = s => { const m = String(s || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 const grab = (L, re) => { for (const l of L) { const m = l.match(re); if (m) return m; } return null; };
@@ -1352,7 +1359,7 @@ const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 RD.split = pages => {
   const out = []; let cur = null;
   pages.forEach((L, i) => {
-    const txt = L.join('\n'), k = RD.kind(txt), first = /P[áa]gina\s*1\s*de\s*\d+/i.test(txt) || (k && !cur) || (k && cur && cur.kind !== k);
+    const txt = L.join('\n'), k = RD.kind(txt), first = k === 'lab' || /P[áa]gina\s*1\s*de\s*\d+/i.test(txt) || (k && !cur) || (k && cur && cur.kind !== k);
     if (k && first) { cur = { kind: k, pages: [i + 1], L: [...L] }; out.push(cur); }
     else if (cur && (k === cur.kind || (!k && /Histograma|Hora\s+(LAVG|LEQ|X\b|tbs)|Evento\s*\d+|Data da (dosimetria|avalia)|Resumo e resultado/i.test(txt)))) { cur.pages.push(i + 1); cur.L.push(...L); }
     else cur = null;
@@ -1397,8 +1404,81 @@ RD.parseVib = r => {
   const comp = grab(L, /^(Opera[çc][ãa]o.+?|Uso de.+?|Condu[çc][ãa]o.+?)\s+\d{2}:\d{2}:\d{2}/i);
   return { ...c, kind2: vmb ? 'vmb' : 'vci', componente: comp ? clean(comp[1]) : '', input: vmb ? { aren: a[1], date: c.data } : { aren: a[1], vdvr: v ? v[1] : '', date: c.data }, resumo: `AREN ${a[1]} m/s²${!vmb && v ? ' · VDVR ' + v[1] + ' m/s¹˒⁷⁵' : ''}` };
 };
+/* laudo de laboratório (UniScientific e similares): uma linha por agente */
+const LAB_UN = { 'ppm': 'ppm', 'mg/m³': 'mg', 'mg/m3': 'mg', 'f/cc': 'f', 'f/cm³': 'f', '%': '%' };
+RD.parseLab = r => {
+  const L = r.L, pick = re => { const m = grab(L, re); return m ? clean(m[1]) : ''; };
+  const c = { avaliado: pick(/Funcion[áa]rio avaliado\s*:\s*(.+?)\s+Fun[çc][ãa]o\s*:/i) || pick(/Funcion[áa]rio avaliado\s*:\s*(.+)$/i), cargo: pick(/Fun[çc][ãa]o\s*:\s*(.+)$/i), departamento: pick(/^Setor\s*:\s*(.+)$/i),
+    empresa: pick(/Empresa avaliada\s*:\s*(.+)$/i), data: dISO(pick(/Data da Amostragem\s*:\s*(\d{2}\/\d{2}\/\d{4})/i)), ges: '', laudoN: pick(/Relat[óo]rio de An[áa]lise\s*-\s*N[ºo°]?\s*([\d.-]+)/i), acgihAno: pick(/ACGIH\s*(\d{4})/i) };
+  const i0 = L.findIndex(l => /MP\s*8h.*Teto.*TWA.*STEL/i.test(l)), i1 = L.findIndex((l, i) => i > i0 && /NOTAS|^\(\*\*\)/i.test(l));
+  if (i0 < 0) return [{ ...c, erro: 'Não achei a tabela de resultados do laudo do laboratório.' }];
+  const rows = [], body = L.slice(i0 + 1, i1 > 0 ? i1 : i0 + 15);
+  for (let k = 0; k < body.length; k++) {
+    let l = body[k];
+    let m = l.match(/^(.+?)\s+(ppm|mg\/m[³3]|f\/c[cm]³?|%)\s*(\([A-Z,\s]+\))?\s+(<\s*LQ|<?\s*\d+(?:[.,]\d+)?|-)\s*(.*)$/i);
+    if (!m && k + 1 < body.length) { m = (l + ' ' + body[k + 1]).match(/^(.+?)\s+(ppm|mg\/m[³3]|f\/c[cm]³?|%)\s*(\([A-Z,\s]+\))?\s+(<\s*LQ|<?\s*\d+(?:[.,]\d+)?|-)\s*(.*)$/i); if (m) k++; }
+    if (!m) continue;
+    const t = m[5].trim().split(/\s+/);
+    rows.push({ agente: clean(m[1]), unidade: m[2], fracao: (m[3] || '').replace(/[()\s]/g, ''), valor: m[4].replace(/\s/g, ''), nr15: { mp: t[0], teto: t[1] }, acgih: { twa: t[2], stel: t[3], ceil: t[4] } });
+  }
+  if (!rows.length) return [{ ...c, erro: 'A tabela de resultados do laboratório está vazia ou num formato que não reconheci.' }];
+  const has = re => rows.find(x => re.test(rdNorm(x.agente)));
+  const pr = has(/poeira respir|particulado respir/), pt = has(/poeira total/), sil = rows.find(x => /silica/.test(rdNorm(x.agente)) && x.unidade !== '%'), pq = rows.find(x => /silica/.test(rdNorm(x.agente)) && x.unidade === '%');
+  const out = [], used = new Set();
+  const dust = pr || pt;
+  if (dust && (sil || pq)) {
+    out.push({ ...c, lab: 1, labDust: { dust, pq, resp: !!pr }, agente: dust.agente + (sil ? ' + ' + sil.agente : ''), cands: [pr ? 'silica_resp' : 'silica_total'], inputFor: () => ({ rows: [{ pr: dust.valor, lt: dust.nr15.mp && dust.nr15.mp !== '-' ? dust.nr15.mp : '', sil: sil ? sil.valor : '', quartzo: pq ? pq.valor : '', date: c.data }] }), resumo: `${pr ? 'PR' : 'PT'} ${dust.valor} mg/m³${dust.nr15.mp && dust.nr15.mp !== '-' ? ' (LT ' + dust.nr15.mp + ')' : ''}${sil ? ' · sílica ' + sil.valor : ''}${pq ? ' · ' + pq.valor + (/%/.test(pq.valor) ? '' : ' %') : ''}` });
+    [dust, sil, pq].forEach(x => x && used.add(x));
+  }
+  for (const x of rows) {
+    if (used.has(x) || x.unidade === '%') continue;
+    const un = LAB_UN[x.unidade.replace('m3', 'm³')] || 'mg';
+    const ref = x.acgih.twa && x.acgih.twa !== '-' ? [x.acgih.twa, 'TWA'] : x.acgih.stel && x.acgih.stel !== '-' ? [x.acgih.stel, 'STEL'] : x.acgih.ceil && x.acgih.ceil !== '-' ? [x.acgih.ceil, 'Ceiling'] : null;
+    out.push({ ...c, lab: 1, labRow: x, agente: x.agente + (x.fracao ? ` (${x.fracao})` : ''), cands: RD.matchModels(x.agente, x.fracao), unidade: x.unidade,
+      inputFor: m => m.engine === 'poeira' ? { rows: [{ pr: x.valor, lt: x.nr15.mp !== '-' ? x.nr15.mp : '', sil: '', quartzo: '', date: c.data }] } : m.engine === 'sem_lt' ? { unit: un === 'ppm' ? 'ppm' : 'mg', rows: [{ valor: x.valor, date: c.data }], ref: ref ? ref[0] : '', refFonte: ref ? `ACGIH ${c.acgihAno || ''} ${ref[1]}`.replace('  ', ' ') : '', citar: false } : { unit: un === 'ppm' ? 'ppm' : 'mg', rows: [{ valor: x.valor, date: c.data }], lt: '', na: '' },
+      resumo: `${x.valor} ${x.unidade}${x.nr15.mp && x.nr15.mp !== '-' ? ' · LT NR-15 ' + x.nr15.mp : ''}${ref ? ` · ACGIH ${ref[1]} ${ref[0]}` : ''}` });
+  }
+  return out;
+};
+/* compara os limites informados pelo laboratório com os do site */
+const rdN = s => { const m = String(s || '').replace(/\s/g, '').match(/^<?(\d+(?:[.,]\d+)?)/); return m ? parseFloat(m[1].replace(',', '.')) : null; };
+const rdF = v => String(+v.toFixed(4)).replace('.', ',');
+function rdCheck(r, m) {
+  const w = []; if (!r.lab || !m) return w;
+  const eq = (a, b) => Math.abs(a - b) <= Math.max(0.0005, Math.abs(b) * 0.005);
+  if (r.labRow) {
+    const x = r.labRow, un = (LAB_UN[x.unidade.replace('m3', 'm³')] || 'mg'), lab = rdN(x.nr15.mp), teto = rdN(x.nr15.teto);
+    const site = m.engine === 'quimico' ? (m.p.lt || {})[un] : null;
+    if (m.engine === 'quimico') {
+      if (lab != null && site != null && !eq(lab, site)) w.push(`LT NR-15 diverge: laboratório ${rdF(lab)} ${x.unidade}, site ${rdF(site)} ${x.unidade}`);
+      if (lab != null && site == null) w.push(`O laboratório informa LT NR-15 de ${rdF(lab)} ${x.unidade}, mas o site não tem LT nessa unidade para este agente`);
+      if (lab == null && site != null) w.push(`O laboratório não informa LT NR-15; o site usa ${rdF(site)} ${x.unidade}`);
+    } else if (m.engine === 'sem_lt' && lab != null) w.push(`O laboratório informa LT NR-15 de ${rdF(lab)} ${x.unidade}, mas no site o agente está sem LT na NR-15: confira o modelo escolhido`);
+    if (teto != null) w.push(`O laboratório marca valor teto (${rdF(teto)} ${x.unidade}) na NR-15: confira o parecer`);
+    const av = m.enq && m.enq.acgih && m.enq.acgih.valor ? String(m.enq.acgih.valor) : '', siteA = (av.match(/\d+(?:,\d+)?/g) || []).map(v => parseFloat(v.replace(',', '.')));
+    const labA = [x.acgih.twa, x.acgih.stel, x.acgih.ceil].map(rdN).filter(v => v != null);
+    if (labA.length && !siteA.length) w.push(`O site não tem o valor da ACGIH para este agente; o laboratório informa ${[['TWA', x.acgih.twa], ['STEL', x.acgih.stel], ['Ceiling', x.acgih.ceil]].filter(z => rdN(z[1]) != null).map(z => z[0] + ' ' + z[1]).join(', ')} ${x.unidade}`);
+    if (labA.length && siteA.length && !labA.every(v => siteA.some(s => eq(v, s)))) w.push(`ACGIH diverge: laboratório ${[['TWA', x.acgih.twa], ['STEL', x.acgih.stel], ['Ceiling', x.acgih.ceil]].filter(z => rdN(z[1]) != null).map(z => z[0] + ' ' + z[1]).join(', ')}; site “${av}”`);
+  }
+  if (r.labDust) {
+    const { dust, pq, resp } = r.labDust, lab = rdN(dust.nr15.mp), q = pq ? rdN(pq.valor) : null, lq = pq && /LQ|</i.test(pq.valor);
+    if (lab != null && q != null && !lq) { const calc = resp ? 8 / (q + 2) : 24 / (q + 3); if (!eq(lab, calc)) w.push(`LT da poeira diverge: laboratório ${rdF(lab)} mg/m³, calculado pela NR-15 com ${rdF(q)} % de quartzo = ${rdF(calc)} mg/m³`); }
+    if (lab == null) w.push('O laboratório não informa o LT da poeira: o site vai calcular pelo % de quartzo');
+  }
+  return w;
+}
+/* agente do laboratório → modelos do site (melhores primeiro) */
+const LAB_ALIAS = [[/^cloro$/, ['q_cloro_e_seus_compostos_toxicos', 'a_hipoclorito_de_sodio']], [/particulado respir.*pnos|pnos.*respir/, ['pnos_resp']], [/particulado inal.*pnos|pnos.*inal/, ['pnos_inal']], [/^farinha/, ['farinha']]];
+RD.matchModels = (ag, fr) => {
+  const a = rdNorm(ag).replace(/\s+/g, ' ').trim(); let base = [];
+  for (const [re, ids] of LAB_ALIAS) if (re.test(a)) base = ids.slice();
+  if (typeof DB === 'undefined') return base;
+  const tok = a.split(/[^a-z0-9]+/).filter(t => t.length > 2);
+  const sc = models().filter(m => !['status', 'quali', 'ruido', 'calor', 'vci', 'vmb'].includes(m.engine)).map(m => { const n = norm(m.nome); let s = n.startsWith(a) ? 50 : n.includes(a) ? 30 : 0; s += (tok[0] && n.startsWith(tok[0]) ? 20 : 0) + tok.filter(t => n.includes(t)).length * 5 - Math.abs(n.length - a.length) / 40; if (m.origem === 'seu') s += 3; return [m.id, s]; }).filter(x => x[1] > 4).sort((x, y) => y[1] - x[1]).slice(0, 6).map(x => x[0]);
+  return [...new Set([...base, ...sc])].filter(id => DB.models[id]);
+};
 RD.parse = pages => {
-  const res = RD.split(pages).map(r => { const p = r.kind === 'ruido' ? RD.parseRuido(r) : r.kind === 'calor' ? RD.parseCalor(r) : RD.parseVib(r); const model = r.kind === 'vib' ? p.kind2 : r.kind; return { ...p, model, paginas: r.pages[0] + (r.pages.length > 1 ? '–' + r.pages[r.pages.length - 1] : '') }; });
+  const res = RD.split(pages).flatMap(r => { if (r.kind === 'lab') return RD.parseLab(r).map(p => ({ ...p, model: (p.cands || [])[0] || '', paginas: String(r.pages[0]) })); const p = r.kind === 'ruido' ? RD.parseRuido(r) : r.kind === 'calor' ? RD.parseCalor(r) : RD.parseVib(r); const model = r.kind === 'vib' ? p.kind2 : r.kind; return { ...p, model, paginas: r.pages[0] + (r.pages.length > 1 ? '–' + r.pages[r.pages.length - 1] : '') }; });
   return res;
 };
 
@@ -1435,7 +1515,7 @@ function rdGuessGes(p, r) {
 function readerDialog(p) {
   const d = $('dlg'), avulso = p && p.ges.length === 1 && p.ges[0].avulso;
   d.innerHTML = `<div class="dh"><h3>Ler relatórios de campo (PDF)</h3><span class="sp"></span><button class="btn sm" data-close>${IC.x}</button></div>
-    <div class="db"><p class="small muted" style="margin-top:0">Selecione um ou mais PDFs. O site lê no seu navegador e preenche os resultados; os arquivos não são guardados nem enviados. Reconhece os relatórios do SESI/Chrompack de <b>ruído (dosimetria)</b>, <b>calor (IBUTG)</b> e <b>vibração</b> (corpo inteiro e mãos e braços).${p && !isRel(p) ? ' No laudo, o GES vem do nome do arquivo (ex.: <i>GES 2003 - Ruído.pdf</i>).' : ''}</p>
+    <div class="db"><p class="small muted" style="margin-top:0">Selecione um ou mais PDFs. O site lê no seu navegador e preenche os resultados; os arquivos não são guardados nem enviados. Reconhece os relatórios do SESI/Chrompack de <b>ruído (dosimetria)</b>, <b>calor (IBUTG)</b> e <b>vibração</b>, e os laudos de laboratório (<b>químicos e poeiras</b>) com texto liberado. Os limites informados pelo laboratório são comparados com os do site.${p && !isRel(p) ? ' No laudo, o GES vem do nome do arquivo (ex.: <i>GES 2003 - Ruído.pdf</i>).' : ''}</p>
     <label class="btn pri" style="cursor:pointer">${IC.ul}Escolher PDFs<input type="file" id="rdf" accept="application/pdf,.pdf" multiple hidden></label>
     <div id="rdst" class="small muted" style="margin-top:10px"></div><div id="rdout"></div></div>
     <div class="df"><button class="btn" data-close>Fechar</button>${p ? '<button class="btn pri" id="rdok" disabled>Adicionar</button>' : ''}</div>`;
@@ -1447,45 +1527,49 @@ function readerDialog(p) {
     $('rdout').innerHTML = ''; $('rdst').textContent = 'Abrindo…';
     try {
       const { reps, garb, tot } = await readPdfFiles(files, s => $('rdst').textContent = s);
-      R = reps.filter(r => !r.erro && DB.models[r.model]);
+      R = reps.filter(r => !r.erro && (r.lab || DB.models[r.model]));
       const bad = reps.filter(r => r.erro);
       $('rdst').innerHTML = `${tot} página(s) lidas · <b>${R.length}</b> avaliação(ões) encontrada(s)${bad.length ? ` · ${bad.length} relatório(s) com leitura incompleta` : ''}`;
       const opts = p && !avulso ? (sel, cod) => `<select class="in" data-rg style="min-width:170px">${p.ges.map(g => `<option value="${g.id}" ${sel === g.id ? 'selected' : ''}>GES ${esc(g.codigo)} – ${esc(shortName(g.nome))}</option>`).join('')}<option value="__new" ${sel === '__new' ? 'selected' : ''}>+ novo GES${cod ? ' ' + esc(cod) : ' (pelo setor)'}</option></select>` : () => '';
-      $('rdout').innerHTML = (garb ? `<div class="wn" style="margin-top:10px">${IC.alert}<span>${garb} página(s) parecem ser laudos de laboratório com o texto protegido (fonte codificada, como os da UniScientific). Não dá para ler os valores deles automaticamente: lance químicos e poeiras à mão.</span></div>` : '') +
+      $('rdout').innerHTML = (garb ? `<div class="wn" style="margin-top:10px">${IC.alert}<span>${garb} página(s) estão com o texto protegido (fonte codificada) e não puderam ser lidas. Use o PDF do laboratório sem a proteção, ou lance esses valores à mão.</span></div>` : '') +
         bad.map(r => `<div class="wn info" style="margin-top:8px">${IC.alert}<span>${esc(r.arquivo)}, págs. ${r.paginas}: ${esc(r.erro)}</span></div>`).join('') +
-        (R.length ? `<div class="card" style="margin-top:12px;overflow:auto"><table class="t"><thead><tr><th><input type="checkbox" id="rdall" checked></th><th>Agente</th><th>Avaliado / cargo / setor</th><th>Data</th><th>Resultado</th>${p && !avulso ? '<th>GES de destino</th>' : ''}${p ? '' : '<th></th>'}</tr></thead><tbody>${R.map((r, i) => `<tr><td>${p ? `<input type="checkbox" data-ri="${i}" checked>` : ''}</td><td><b>${RD_NOME[r.model]}</b><div class="small muted"><span class="fname" title="${esc(r.arquivo)}">${esc(r.arquivo)}</span> · p. ${r.paginas}</div></td><td>${esc(r.avaliado || '')}<div class="small muted">${esc([r.cargo, r.departamento, r.ges && 'GES ' + r.ges].filter(Boolean).join(' · '))}</div></td><td class="small">${esc(brD(r.data))}</td><td class="small">${esc(r.resumo)}${r.naInfo ? `<div class="small" style="color:#9a6700">${esc(r.naInfo)}: o site calcula o NA pela M</div>` : ''}${r.model === 'calor' ? '<div class="small muted">fonte de calor: informe no parecer se passar do LE</div>' : ''}</td>${p && !avulso ? `<td>${opts(rdGuessGes(p, r), !isRel(p) && r.gesArq ? r.gesArq : r.ges).replace('data-rg', `data-rg="${i}"`)}${!isRel(p) && r.gesArq ? `<div class="small muted">GES do nome do arquivo</div>` : ''}<div class="small" data-rw="${i}"></div></td>` : ''}${p ? '' : `<td><button class="btn sm pri" data-ru="${i}">Usar</button></td>`}</tr>`).join('')}</tbody></table></div>
+        (R.length ? `<div class="card" style="margin-top:12px;overflow:auto"><table class="t"><thead><tr><th><input type="checkbox" id="rdall" checked></th><th>Agente</th><th>Avaliado / cargo / setor</th><th>Data</th><th>Resultado</th>${p && !avulso ? '<th>GES de destino</th>' : ''}${p ? '' : '<th></th>'}</tr></thead><tbody>${R.map((r, i) => `<tr><td>${p ? `<input type="checkbox" data-ri="${i}" ${r.lab && !r.cands.length ? 'disabled' : 'checked'}>` : ''}</td><td>${r.lab ? `<b>${esc(r.agente)}</b>${r.cands.length ? `<select class="in" data-rm="${i}" style="margin-top:4px;font-size:12.5px;padding:4px 6px">${r.cands.map(id => `<option value="${id}">${esc(shortName(DB.models[id].nome))}</option>`).join('')}</select>` : '<div class="small" style="color:#b42318">agente não encontrado no site: cadastre em Meus pareceres</div>'}` : `<b>${RD_NOME[r.model]}</b>`}<div class="small muted"><span class="fname" title="${esc(r.arquivo)}">${esc(r.arquivo)}</span> · p. ${r.paginas}</div></td><td>${esc(r.avaliado || '')}<div class="small muted">${esc([r.cargo, r.departamento, r.ges && 'GES ' + r.ges].filter(Boolean).join(' · '))}</div></td><td class="small">${esc(brD(r.data))}</td><td class="small">${esc(r.resumo)}<div data-rc="${i}"></div>${r.naInfo ? `<div class="small" style="color:#9a6700">${esc(r.naInfo)}: o site calcula o NA pela M</div>` : ''}${r.model === 'calor' ? '<div class="small muted">fonte de calor: informe no parecer se passar do LE</div>' : ''}</td>${p && !avulso ? `<td>${opts(rdGuessGes(p, r), !isRel(p) && r.gesArq ? r.gesArq : r.ges).replace('data-rg', `data-rg="${i}"`)}${!isRel(p) && r.gesArq ? `<div class="small muted">GES do nome do arquivo</div>` : ''}<div class="small" data-rw="${i}"></div></td>` : ''}${p ? '' : `<td>${r.lab && !r.cands.length ? '' : `<button class="btn sm pri" data-ru="${i}">Usar</button>`}</td>`}</tr>`).join('')}</tbody></table></div>
         ${p && !avulso ? '<p class="hint">Medições de ruído que caírem no mesmo GES entram juntas em um único parecer. Se o GES já tiver o risco de ruído/calor/vibração aguardando resposta, ele é preenchido.</p>' : ''}` : (garb ? '' : '<div class="empty" style="margin-top:12px">Não encontrei relatórios de ruído, calor ou vibração nesses PDFs.</div>'));
+      const mOf = i => { const s = d.querySelector(`[data-rm="${i}"]`); return s ? s.value : R[i].model; };
       const semRisco = (gid, model) => { const g = p && p.ges.find(x => x.id === gid); return !g || !g.items.some(x => x.risco && x.modelId === model); };
-      const upd = () => { let n = 0; d.querySelectorAll('[data-rw]').forEach(el => { const i = +el.dataset.rw, s = d.querySelector(`[data-rg="${i}"]`), f = s && semRisco(s.value, R[i].model); el.innerHTML = f ? '<span style="color:#9a3412">⚠ risco não cadastrado neste GES</span>' : ''; if (f) n++; }); const w = $('rdwarn'); if (w) w.innerHTML = n ? `<div class="wn" style="margin-top:10px">${IC.alert}<span><b>${n} avaliação(ões)</b> caem em GES que não têm esse risco cadastrado (Riscos do PGR). Confira se o risco faltou no GES ou se o GES de destino está certo. Elas ficam marcadas no laudo.</span></div>` : ''; };
-      if (p && !avulso) { $('rdout').insertAdjacentHTML('afterbegin', '<div id="rdwarn"></div>'); upd(); d.querySelectorAll('[data-rg]').forEach(s => s.onchange = upd); }
+      const upd = () => { let n = 0; d.querySelectorAll('[data-rc]').forEach(el => { const i = +el.dataset.rc, w = rdCheck(R[i], DB.models[mOf(i)]); el.innerHTML = w.map(x => `<div style="color:#9a3412;margin-top:3px">⚠ ${esc(x)}</div>`).join('') || (R[i].lab ? '<div style="color:#2e7d32;margin-top:3px">✓ limites conferem com o site</div>' : ''); }); d.querySelectorAll('[data-rw]').forEach(el => { const i = +el.dataset.rw, s = d.querySelector(`[data-rg="${i}"]`), f = s && semRisco(s.value, mOf(i)); el.innerHTML = f ? '<span style="color:#9a3412">⚠ risco não cadastrado neste GES</span>' : ''; if (f) n++; }); const w = $('rdwarn'); if (w) w.innerHTML = n ? `<div class="wn" style="margin-top:10px">${IC.alert}<span><b>${n} avaliação(ões)</b> caem em GES que não têm esse risco cadastrado (Riscos do PGR). Confira se o risco faltou no GES ou se o GES de destino está certo. Elas ficam marcadas no laudo.</span></div>` : ''; };
+      const pref = () => R.forEach((r, i) => { const sm = d.querySelector(`[data-rm="${i}"]`), sg = d.querySelector(`[data-rg="${i}"]`); if (!sm || !p) return; const g = p.ges.find(x => x.id === (sg ? sg.value : p.ges[0] && p.ges[0].id)); const hit = g && r.cands.find(id => g.items.some(x => x.risco && x.modelId === id)); if (hit) sm.value = hit; });
+      if (p && !avulso) $('rdout').insertAdjacentHTML('afterbegin', '<div id="rdwarn"></div>');
+      pref(); upd(); d.querySelectorAll('[data-rg]').forEach(s => s.onchange = () => { pref(); upd(); }); d.querySelectorAll('[data-rm]').forEach(s => s.onchange = upd);
       if ($('rdok')) $('rdok').disabled = !R.length;
       const all = $('rdall'); if (all) all.onchange = () => d.querySelectorAll('[data-ri]').forEach(c => c.checked = all.checked);
-      d.querySelectorAll('[data-ru]').forEach(b => b.onclick = () => { const r = R[+b.dataset.ru]; G.ctx = null; G.id = r.model; G.input = clone(r.input); d.close(); location.hash = '#/gerar/' + r.model; route(); toast('Resultados preenchidos a partir do PDF'); });
+      d.querySelectorAll('[data-ru]').forEach(b => b.onclick = () => { const i = +b.dataset.ru, r = R[i], mid = mOf(i); G.ctx = null; G.id = mid; G.input = clone(r.lab ? r.inputFor(DB.models[mid]) : r.input); d.close(); location.hash = '#/gerar/' + mid; route(); toast('Resultados preenchidos a partir do PDF'); });
     } catch (er) { console.error(er); $('rdst').textContent = 'Não consegui ler o arquivo: ' + (er.message || er); }
   };
   const ok = $('rdok');
   if (ok) ok.onclick = () => {
-    const chosen = [...d.querySelectorAll('[data-ri]')].filter(c => c.checked).map(c => { const i = +c.dataset.ri, s = d.querySelector(`[data-rg="${i}"]`); return { r: R[i], gid: avulso ? p.ges[0].id : s ? s.value : '' }; });
+    const chosen = [...d.querySelectorAll('[data-ri]')].filter(c => c.checked).map(c => { const i = +c.dataset.ri, s = d.querySelector(`[data-rg="${i}"]`); const sm = d.querySelector(`[data-rm="${i}"]`), model = sm ? sm.value : R[i].model; return { r: R[i], gid: avulso ? p.ges[0].id : s ? s.value : '', model, input: R[i].lab ? R[i].inputFor(DB.models[model]) : R[i].input, aviso: rdCheck(R[i], DB.models[model]) }; });
     if (!chosen.length) { toast('Marque ao menos uma avaliação'); return; }
     const novos = {};
     for (const c of chosen) if (c.gid === '__new') { const cod = (!isRel(p) && c.r.gesArq) || c.r.ges || '', nome = c.r.departamento || c.r.cargo || 'Novo GES', k = cod ? 'c:' + cod : norm(nome); if (!novos[k]) { const g = { id: uid('g'), codigo: cod, nome, items: [] }; p.ges.push(g); novos[k] = g.id; } c.gid = novos[k]; }
     const groups = []; /* ruído no mesmo GES vira um item só (laudo / relatório por GES) */
-    for (const c of chosen) { const key = !avulso && c.r.model === 'ruido' ? c.gid + '|ruido' : uid('k'); let gr = groups.find(x => x.key === key); if (!gr) { gr = { key, gid: c.gid, model: c.r.model, list: [] }; groups.push(gr); } gr.list.push(c.r); }
-    let n = 0, nsr = 0;
+    for (const c of chosen) { const eng = DB.models[c.model].engine, key = !avulso && ['ruido', 'quimico', 'sem_lt', 'poeira'].includes(eng) ? c.gid + '|' + c.model : uid('k'); let gr = groups.find(x => x.key === key); if (!gr) { gr = { key, gid: c.gid, model: c.model, list: [], ins: [], av: [] }; groups.push(gr); } gr.list.push(c.r); gr.ins.push(c.input); gr.av.push(...c.aviso); }
+    let n = 0, nsr = 0, nav = 0;
     for (const gr of groups) {
       const g = p.ges.find(x => x.id === gr.gid); if (!g) continue;
       const m = DB.models[gr.model], first = gr.list[0];
-      const input = gr.model === 'ruido' ? { rows: gr.list.flatMap(r => r.input.rows) } : clone(first.input);
+      const input = gr.ins[0].rows ? { ...clone(gr.ins[0]), rows: gr.ins.flatMap(x => x.rows) } : clone(gr.ins[0]);
       const r = compute(m, input); if (r.empty) continue;
       const item = { id: uid('it'), modelId: m.id, nome: m.nome, lines: r.lines, li: r.li, lt: r.lt, liKey: r.liKey, ltKey: r.ltKey, cls: r.cls, input, status: mstatus(m), at: Date.now(),
         local: avulso ? [first.departamento, first.componente].filter(Boolean).join(' – ') : '', cargo: gr.list.map(x => x.cargo).filter((v, i, a) => v && a.indexOf(v) === i).join(', '), data: first.data };
       if (g.avulso) { item.li = avulsoTxt(item.li); item.lt = avulsoTxt(item.lt); }
+      if (gr.av.length) { item.labAviso = [...new Set(gr.av)]; nav++; }
       const risk = g.items.findIndex(x => isRiskOpen(x) && x.modelId === m.id);
       if (!g.avulso && !g.items.some(x => x.risco && x.modelId === m.id)) { item.semRisco = true; nsr++; }
       if (risk >= 0) { item.id = g.items[risk].id; item.risco = true; g.items[risk] = item; } else g.items.push(item);
       n++;
     }
-    p.upd = Date.now(); save(); d.close(); route(); toast(`${n} parecer(es) gerado(s) a partir dos PDFs${nsr ? ` · ${nsr} sem o risco cadastrado no GES` : ''}`, nsr ? 5000 : 2400);
+    p.upd = Date.now(); save(); d.close(); route(); toast(`${n} parecer(es) gerado(s) a partir dos PDFs${nsr ? ` · ${nsr} sem o risco cadastrado no GES` : ''}${nav ? ` · ${nav} com limite divergente do laboratório` : ''}`, nsr || nav ? 6000 : 2400);
   };
 }
 
